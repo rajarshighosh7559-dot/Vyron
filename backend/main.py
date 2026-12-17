@@ -42,7 +42,35 @@ def init_db():
 @app.on_event("startup")
 def on_startup():
   init_db()
+class NoteInput(BaseModel):
+  title: str
+  content: str
 
+
+@app.post("/notes")
+def create_note(note: NoteInput):
+  conn = get_db()
+  cursor = conn.cursor()
+  cursor.execute(
+      "INSERT INTO notes (title, content) VALUES (?, ?)",
+      (note.title, note.content),
+  )
+  conn.commit()
+  new_id = cursor.lastrowid
+  conn.close()
+  return {"id": new_id, "title": note.title, "content": note.content}
+
+
+@app.get("/notes")
+def get_notes():
+  conn = get_db()
+  cursor = conn.cursor()
+  cursor.execute(
+      "SELECT id, title, content, created_at FROM notes ORDER BY id DESC"
+  )
+  rows = [dict(row) for row in cursor.fetchall()]
+  conn.close()
+  return {"notes": rows}
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["http://localhost:5173"],
