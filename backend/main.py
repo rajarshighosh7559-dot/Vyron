@@ -14,6 +14,34 @@ app = FastAPI(
     description="AI-assisted consequence analysis platform",
     version="1.0.0"
 )
+import sqlite3
+
+DB_PATH = os.getenv("DATABASE_URL", "vyron.db")
+
+
+def get_db():
+  conn = sqlite3.connect(DB_PATH)
+  conn.row_factory = sqlite3.Row
+  return conn
+
+
+def init_db():
+  conn = get_db()
+  cursor = conn.cursor()
+  cursor.execute("""
+        CREATE TABLE IF NOT EXISTS items (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            name TEXT NOT NULL,
+            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+        )
+    """)
+  conn.commit()
+  conn.close()
+
+
+@app.on_event("startup")
+def on_startup():
+  init_db()
 
 app.add_middleware(
     CORSMiddleware,
